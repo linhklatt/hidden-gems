@@ -14,9 +14,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: npm ci
       - run: npm test
       - run: node --check assets/js/app.mjs && node --check server/server.mjs
       - run: |
           test -f index.html
           test -f assets/vendor/LEAFLET-LICENSE.txt
-          ! grep -REl 'AIza[[:alnum:]_-]{20,}' --include='*.html' --include='*.mjs' .
+          ! git grep -El 'AIza[[:alnum:]_-]{20,}' -- '*.html' '*.mjs'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm run build:firebase:emulator
+      - run: npm run test:firebase

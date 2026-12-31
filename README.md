@@ -114,7 +114,48 @@ Email verification and recovery:
 
 [Email verification](docs/verify-email.jpg) · [Verification success](docs/email-verified.jpg) · [Mobile password recovery](docs/password-reset.jpg)
 
-## Secure hosting preparation (not deployed)
+## Preferred free hosting: Firebase Spark (draft, not deployed)
+
+Hidden Gems supports two account backends without replacing the original Node.js implementation. The new Firebase adapter is built into an isolated hosting artifact; the original `npm start` remains the SQLite/Resend fallback. The website, nationwide map, guest bookmarks and visual design stay unchanged.
+
+| Firebase feature | Spark free-plan allowance |
+| --- | --- |
+| Firebase Hosting | HTTPS and project subdomains at no cost; 10 GB storage and limited transfer |
+| Firebase Authentication | Email/password accounts, up to 1,000 verification and 150 recovery emails/day under published quotas |
+| Cloud Firestore | 1 GiB storage, 50,000 reads and 20,000 writes/day |
+
+Sources: [Spark plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans), [email limits](https://firebase.google.com/docs/auth/limits), [Hosting](https://firebase.google.com/docs/hosting), [Firestore pricing](https://firebase.google.com/docs/firestore/pricing). No payment information or sending-domain purchase is needed on Spark. Quotas are shared by the project, may change, and can interrupt service instead of charging an overage. Do not enable Blaze or Cloud Functions. The new adapter uses Firebase-managed authentication and Firestore directly, not a hosted Node.js server.
+
+### Local Firebase development (no Google login or real email required)
+
+```sh
+npm ci
+npm run build:firebase:emulator
+npm run test:firebase
+npx firebase emulators:start --project demo-hidden-gems --only auth,firestore,hosting
+```
+
+The pinned Firebase CLI 15.x requires Java 21 or newer for local Firestore emulation; the newer CLI 16 requires Java 25. Use Node 24+. Open http://127.0.0.1:5000. Email links printed by the Auth emulator are synthetic; for the app's custom handler, take the emulator-provided mode and code and open `http://127.0.0.1:5000/account-action.html?mode=verifyEmail&oobCode=...` (or `mode=resetPassword`). Never use real passwords in the emulator. All emulator builds refuse to initialize on a non-loopback hostname.
+
+### Production setup checklist
+
+1. In [Firebase Console](https://console.firebase.google.com/), create a dedicated Hidden Gems project **owned by Linh's personal Google account**, choose Spark, and decline optional analytics and billing. Register a **Web app**. Save the public web configuration (only apiKey, authDomain, projectId, appId) into the ignored `firebase.config.local.json` file. This client configuration is intentionally part of the web artifact and is not a service-account credential; **never** use service-account JSON, private keys, CLI access tokens, or actual account data here.
+2. Enable Authentication > Sign-in method > Email/Password (not email-link-only sign-in); enforce 12-character minimum in Authentication > Settings > Password policy (Require), and enable email enumeration protection. Keep the default Firebase sender and ensure both project hosting domains are authorized.
+3. Create exactly one Cloud Firestore Standard database in production/locked mode, using a suitable US location. Deploy the included `firestore.rules` before opening the website; all documents are denied except a verified owner's own collection. Rules enforce ownership, verified-email claims, no collection enumeration, bounded string/schema sizes and matching monotonically increasing versions. The browser additionally validates individual destinations and never trusts HTML inside personal notes.
+4. Configure Firebase's Authentication email templates with the **custom action URL** `https://<project-id>.web.app/account-action.html` for verification and password recovery. This is required for the app's password-confirmation verification flow. The handler ignores arbitrary return URLs, removes query codes from history, uses no external tracking, and serves no-referrer/no-store headers. See [custom email handler](https://firebase.google.com/docs/auth/custom-email-handler) and [password policy](https://firebase.google.com/docs/auth/web/password-auth).
+5. After local validation, authenticate the CLI through your own Google account and explicitly choose your exact project ID. Only with publication approval, deploy:
+   ```sh
+   npm run build:firebase
+   npx firebase deploy --only firestore:rules,hosting --project <project-id>
+   ```
+   Hosting's predeploy hook rebuilds from the real configuration to prevent deploying a loopback test artifact. Only generated HTML/assets are hosted; no server source, SQLite databases, test data, or personal notes are shipped.
+6. Verify the actual HTTPS URL, real inbox delivery, correct sender and custom email action page, verification gate, recovery links, two-account isolation and collection persistence. Firebase refresh-token invalidation is checked by forcing refresh before sensitive app operations; Firebase ID tokens can remain valid until expiry, unlike the immediate revocation in the custom Node backend. See [session management](https://firebase.google.com/docs/auth/admin/manage-sessions). Provide a privacy notice and account/data deletion process before a public launch; review abuse prevention, quotas, and account settings. No hosted project, actual email delivery or public URL has yet been verified.
+
+### Tested locally
+
+The Firebase Emulator Suite integration tests use disposable identities and verify real SDK auth workflows, single-use email action codes, password changes, persistent collections, and database-level rejection of cross-account/unverified/unauthenticated access, invalid versions, unexpected fields, and oversized values. A mobile Chromium flow additionally checks the existing signup/sign-in UI, password-confirming verification handler, persisted favorite after reload, password recovery and guest separation. Emulator results are not a live provider delivery test.
+
+## Alternative paid hosting: Node.js + Render (not deployed)
 
 The repository includes **render.yaml**, a manual-deployment template for a paid Render web service with a persistent SQLite disk. [Render web services](https://render.com/docs/web-services) terminate HTTPS and provide managed TLS certificates. [Persistent disks](https://render.com/docs/disks) are required to keep accounts across restarts. [Pricing](https://render.com/pricing) shows a $7/month Starter service and $0.25/month for a 1 GB disk (about $7.25/month before tax or other usage as of December 30, 2026). Resend's [free transactional tier](https://resend.com/pricing) allows 3,000 messages/month and 100/day; sending to general recipients requires a [verified sending domain](https://resend.com/docs/dashboard/domains/introduction). A domain, if you do not already own one, may cost extra.
 
@@ -125,7 +166,7 @@ After choosing a host and approving any charges:
 3. Review the paid Blueprint on the **portfolio-refresh** draft branch and apply it only when ready to deploy. The template disables automatic deployments, binds to Render's port, sets the persistent disk path and uses the platform's canonical HTTPS URL. If a custom domain is used, set `APP_ORIGIN` to its exact HTTPS origin.
 4. Verify `/healthz` and HTTPS, then create a disposable test account using an address you control. Verify mailbox delivery, login, reset links, expiry and database persistence across redeploys before inviting people. Back up the database, configure log redaction and rate limiting at the trusted edge, and arrange a security review, privacy policy, account deletion process and monitoring. The local SQLite single-instance service is a portfolio prototype, not a certified production identity platform.
 
-No live hosting or outgoing provider mail has been configured by this branch. Local tests exercise the account flow, file outbox, and mocked provider request.
+The Node.js fallback has no live hosting or provider mail configured. Local tests exercise its account flow, file outbox, and mocked provider request.
 
 ## Testing
 

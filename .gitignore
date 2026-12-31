@@ -6,3 +6,9 @@ __pycache__/
 *.sqlite-wal
 .env*
 !.env.example
+node_modules/
+dist-firebase/
+firebase.config.local.json
+.firebase/
+firebase-debug.log*
+firestore-debug.log*

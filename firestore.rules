@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verifiedOwner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+    // Only the verified owner can read or mutate a private collection.
+    // Bound document structure and size even when the browser SDK is bypassed.
+    function validCollection() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['version','savedJson','customJson'])
+        && d.keys().hasOnly(['version','savedJson','customJson'])
+        && d.version is int && d.version > 0 && d.version < 2147483647
+        && d.savedJson is string && d.savedJson.size() <= 35000
+        && d.customJson is string && d.customJson.size() <= 60000;
+    }
+    match /collections/{uid} {
+      allow get: if verifiedOwner(uid);
+      allow list: if false;
+      allow create: if verifiedOwner(uid) && validCollection() && request.resource.data.version == 1;
+      allow update: if verifiedOwner(uid) && validCollection() && request.resource.data.version == resource.data.version + 1;
+      allow delete: if verifiedOwner(uid);
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
