@@ -14,17 +14,25 @@ Hidden Gems makes discovering destinations across the United States feel like op
 - Saved places and the ability to create or delete personal gems locally. No submissions are published.
 - Choose a state for each local gem; optional approximate coordinates; entries without coordinates are not placed on the map.
 - Responsive layout, keyboard-operable controls, explicit empty/error states, and custom SVG artwork.
-- No Google Maps credentials, live reviews, server or login required. The Sign in entry previews account access; real authentication is not connected, and the guest experience does not collect credentials.
+- Guest exploration without an account, and real local signup/sign-in/sign-out when served by the Node.js account server. Private saved collections persist in SQLite and remain separate from guest bookmarks and other accounts. No Google Maps credentials or live reviews are required.
 
-## Run locally
+## Run locally (with real accounts)
+
+Use Node.js **24 or newer**; no external package installation is required.
 
 ```bash
-git clone https://github.com/linhklatt/hidden-gems.git
+git clone -b portfolio-refresh https://github.com/linhklatt/hidden-gems.git
 cd hidden-gems
-python3 -m http.server 8080
+npm start
 ```
 
-Open [http://localhost:8080](http://localhost:8080). The nationwide map and collection work without third-party requests. Select **Street map** to load live map tiles; if they are unavailable the app reverts to the local U.S. overview.
+Open [http://localhost:3000](http://localhost:3000). Select **Sign in → Create account**, choose a display name, email identifier and a password of at least 12 characters. Save a place, sign out, then sign back in to retrieve your account's collection. Guest favorites stay in the current browser. Account data stays in the server's private `.data/hidden-gems.sqlite` file (ignored by Git); do not upload the database or serve the full checkout through a generic static HTTP server.
+
+The static guest preview is still supported by hosting only the public HTML and `assets/` files. Password fields stay disabled there; a static GitHub Pages site cannot run the account server.
+
+[Sign-in screen](docs/sign-in.jpg) · [Create account screen](docs/create-account.jpg) · [Sample signed-in collection](docs/signed-in-collection.jpg) (all examples use fictional test data).
+
+ The nationwide map and collection work without third-party requests. Select **Street map** to load live map tiles; if they are unavailable the app reverts to the local U.S. overview.
 
 ## Architecture
 
@@ -34,14 +42,16 @@ assets/css/style.css  Responsive design system
 assets/js/places.mjs  Local data, filter functions, validation and storage
 assets/js/national-places.mjs NPS centroid-derived entries and state metadata
 assets/js/us-geography.mjs Simplified U.S. Census state boundaries
-assets/js/app.mjs     DOM rendering, map lifecycle and personal collection
+assets/js/app.mjs     DOM rendering, map lifecycle and account/guest collection
+assets/js/account.mjs Same-origin authenticated API client
+server/               Node.js HTTP server, SQLite data store and security helpers
 assets/art/           Original illustrative SVG artwork
 assets/vendor/        Leaflet 1.9.4 distribution and BSD-2-Clause license
 tests/                Network-independent unit tests
 docs/                 Desktop and mobile screenshots
 ```
 
-The application uses browser-native JavaScript modules and Leaflet. Data and UI logic are separated, user-supplied notes are rendered as text rather than HTML, and stored entries are validated before display. The local-only collection uses localStorage, with a graceful session-only fallback if storage is unavailable. No personal information is requested, but do not enter private addresses or sensitive notes in a shared browser.
+The application uses browser-native JavaScript modules and Leaflet. Data and UI logic are separated, user-supplied notes are rendered as text rather than HTML, and stored entries are validated before display. Guest collections use localStorage, with a graceful session-only fallback if storage is unavailable. Signed-in collections are persisted in SQLite, scoped exclusively to the authenticated account. Account emails are private identifiers; do not enter sensitive notes or private addresses.
 
 The default guide uses simplified geographic boundary polygons with approximate place coordinates, not a street map or navigation tool. The continental overview groups states when many destinations match; use the state selector to see individual locations, including Alaska and Hawaii. Optional street tiles are provided by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). The app requests only visible tiles after the visitor opts in; it does not prefetch tiles or use the public Nominatim API. No external API is used for recommendations, ratings, reviews, availability, or bookings.
 
@@ -87,15 +97,24 @@ Place names, described attributes and public addresses were checked against the 
 
 Map pins are approximate, not verified entrance coordinates. Check official pages for exact directions, hours, reservations and current access before visiting. All illustrations are conceptual, not photographs of the listed places.
 
+## Account architecture and safety boundaries
+
+- Passwords use [scrypt](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) with unique random salts (N=32768, r=8, p=3); verification uses constant-time comparison. Passwords are never stored as plaintext.
+- Random 256-bit opaque session tokens are stored as SHA-256 hashes in SQLite. HttpOnly, SameSite=Strict cookies expire after seven days, are rotated on successful authentication, and are revoked on sign-out. Secure cookies and an exact HTTPS origin are required in production mode.
+- Prepared SQL, unique email identifiers, same-origin JSON writes, request size limits, in-memory rate limits, and schema validation protect the local service. Every collection query is scoped to the server-verified account; version checks prevent overwriting changes from another tab. Stale account IDs cannot write to a different user's new session.
+- Account and guest collections are deliberately separate. The static guest build never enables the email/password form. Local API responses are not cached, and the server allowlists public assets instead of serving the repository root.
+
+This is a locally tested account prototype, **not a production identity service**. It does not verify email ownership, send reset emails, support MFA, or implement persistent distributed throttling. Before a public account launch, configure managed HTTPS hosting, durable restricted database storage and backups, email verification/password reset, abuse prevention at the proxy, privacy policy, and an independent security review. Do not accept real customer credentials until those requirements are addressed. Production mode expects an HTTPS `APP_ORIGIN`, a trusted TLS-terminating proxy, and a restricted `DB_PATH` outside public assets; the internal Node server is not itself a TLS endpoint.
+
 ## Testing
 
-With Node.js 20 or newer:
+With Node.js 24 or newer:
 
 ```bash
-node --test tests/places.test.mjs
+npm test
 ```
 
-Tests cover full national coverage, fixture integrity, search and combined region/state/category filters, bookmark toggling, coordinate validation, and malformed or unavailable storage. Browser checks exercise the complete workflow at 1440px, 768px and 390px, including national state counts, pagination, state/region filtering, Rhode Island and Hawaii results, safe rendering of personal notes, bookmark persistence, map marker filtering, fallback when street tiles fail, and the credits route.
+Tests cover full national coverage, fixture integrity, search and combined region/state/category filters, bookmark toggling, coordinate validation, and malformed or unavailable storage. Browser checks exercise the complete workflow at 1440px, 768px and 390px, including national state counts, pagination, state/region filtering, Rhode Island and Hawaii results, safe rendering of personal notes, bookmark persistence, map marker filtering, fallback when street tiles fail, and the credits route. The account integration tests cover signup, duplicate identifiers, login failures, rate limiting, scrypt verification, signed-out API access, origin protection, revocation and expiry, persistent SQLite collections, cross-account isolation, stale-session rejection and safe static serving. Headless browser checks additionally exercise creating two synthetic accounts, personal gems, logout/login, guest-account separation, reload and mobile layout.
 
 [Mobile preview](docs/mobile-preview.jpg) · [Hawaii state filter](docs/hawaii-preview.jpg)
 

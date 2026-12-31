@@ -1,5 +1,6 @@
 import {PLACES,CATEGORIES,STATES,REGIONS,stateName,stateRegion,filterPlaces,toggleSaved,newPlace,readLocal,writeLocal,normalizeLocal} from "./places.mjs";
 import {stateShapes} from "./us-geography.mjs";
+import {accountEnabled,accountRequest} from "./account.mjs";
 const byId=id=>document.getElementById(id);
 function create(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 let storage;
@@ -8,10 +9,12 @@ const SAVE_KEY="hg-v2-favorites",CUSTOM_KEY="hg-v2-local-places";
 let custom=normalizeLocal(readLocal(storage,CUSTOM_KEY,[]));
 let savedRaw=readLocal(storage,SAVE_KEY,[]);
 let saved=Array.isArray(savedRaw)?[...new Set(savedRaw.filter(x=>typeof x==="string"))]:[];
+let account=null,collectionVersion=0,accountBusy=accountEnabled,savingCollection=false;
 let selected=PLACES[0].id,category="All",state="All",region="All",savedOnly=false,visible=[],pageLimit=24;
 const all=()=>[...PLACES,...custom];
 const get=id=>all().find(p=>p.id===id);
 saved=saved.filter(id=>!!get(id));
+let guestCollection={saved:[...saved],custom:[...custom]};
 const assets=Object.freeze({coast:"coast",park:"park",market:"market",garden:"garden",camp:"camp"});
 let map=null,streetLayer=null,streetActive=false,markers=new Map(),mapReady=false,stateLayer=null,grouped=false;
 const stateLayers=new Map();
@@ -50,7 +53,7 @@ function fitMap(){
   if(state==="All"&&list.some(p=>p.state!=="AK"&&p.state!=="HI"))list=list.filter(p=>p.state!=="AK"&&p.state!=="HI");
   const points=list.map(p=>[p.lat,p.lng]);
   if(points.length>1)map.fitBounds(points,{padding:[28,28],maxZoom:12,animate:false});
-  else if(points.length===1)map.setView(points[0],streetActive?13:11,{animate:false});
+  else if(points.length===1)map.setView(points[0],streetActive?13:6.5,{animate:false});
   else map.setView([39,-97],4,{animate:false});
 }
 function drawMarkers(shouldFit=false){
@@ -105,7 +108,7 @@ function updateNav(){
   byId("saved-nav").classList.toggle("current",savedOnly);byId("explore-nav").classList.toggle("current",!savedOnly);
   byId("saved-nav").setAttribute("aria-pressed",String(savedOnly));byId("explore-nav").setAttribute("aria-pressed",String(!savedOnly));
   byId("view-title").replaceChildren(document.createTextNode(savedOnly?"Your saved gems":"Explore the gems"),create("span",null,"."));
-  byId("view-sub").textContent=savedOnly?"Your personal collection, saved only in this browser.":"National Park Service destinations across all 50 states and D.C., plus local markets and California finds. No live ratings or availability.";
+  byId("view-sub").textContent=savedOnly?(account?"Your private account collection.":"Your guest collection, saved only in this browser."):"National Park Service destinations across all 50 states and D.C., plus local markets and California finds. No live ratings or availability.";
 }
 function card(p,i){
   const item=create("article","place"+(p.id===selected?" current":""));item.dataset.id=p.id;
@@ -114,8 +117,8 @@ function card(p,i){
   const info=create("span","place-info");
   info.append(create("span","place-label",String(i+1).padStart(2,"0")+" · "+p.category),create("span","place-name",p.name),create("span","place-area",p.area+(p.area===stateName(p.state)?"":" · "+stateName(p.state))+(p.custom?" · Your gem":"")));
   select.append(img,info);select.addEventListener("click",()=>selectPlace(p.id,true,true));
-  const liked=saved.includes(p.id),fav=create("button","favorite",liked?"♥":"♡");fav.type="button";fav.setAttribute("aria-pressed",String(liked));fav.setAttribute("aria-label",(liked?"Remove ":"Save ")+p.name+(liked?" from saved gems":""));
-  fav.addEventListener("click",()=>{saved=toggleSaved(saved,p.id);const okay=writeLocal(storage,SAVE_KEY,saved);render(false,false);if(!okay)setMapStatus("Bookmarks could not be stored on this device; they remain available for this session.");const buttons=[...byId("places").querySelectorAll(".place")];buttons.find(x=>x.dataset.id===p.id)?.querySelector(".favorite")?.focus();});
+  const liked=saved.includes(p.id),fav=create("button","favorite",liked?"♥":"♡");fav.type="button";fav.disabled=accountBusy||savingCollection;fav.setAttribute("aria-pressed",String(liked));fav.setAttribute("aria-label",(liked?"Remove ":"Save ")+p.name+(liked?" from saved gems":""));
+  fav.addEventListener("click",async()=>{const okay=await persistCollection(toggleSaved(saved,p.id),custom);if(okay)render(false,false);const buttons=[...byId("places").querySelectorAll(".place")];buttons.find(x=>x.dataset.id===p.id)?.querySelector(".favorite")?.focus();});
   item.append(select,fav);return item;
 }
 function renderDetails(){
@@ -129,7 +132,7 @@ function renderDetails(){
   if(p.url){const a=create("a",null,"Official website ↗");a.href=p.url;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);}
   if(p.lat!==null){const a=create("a",null,"Open full map ↗");a.href="https://www.openstreetmap.org/?mlat="+encodeURIComponent(p.lat)+"&mlon="+encodeURIComponent(p.lng)+"#map=15/"+p.lat+"/"+p.lng;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);}
   else actions.append(create("span","fine","No map coordinates added."));
-  if(p.custom){const del=create("button","text-button custom-remove","Delete local gem");del.type="button";del.addEventListener("click",()=>{if(!confirm("Remove this gem from your local collection?"))return;custom=custom.filter(x=>x.id!==p.id);saved=saved.filter(x=>x!==p.id);writeLocal(storage,CUSTOM_KEY,custom);writeLocal(storage,SAVE_KEY,saved);render(true);});actions.append(del);}
+  if(p.custom){const del=create("button","text-button custom-remove","Delete personal gem");del.type="button";del.disabled=accountBusy||savingCollection;del.addEventListener("click",async()=>{if(!confirm("Remove this gem from your personal collection?"))return;if(await persistCollection(saved.filter(x=>x!==p.id),custom.filter(x=>x.id!==p.id)))render(true);});actions.append(del);}
   el.append(actions);
 }
 function selectPlace(id,pan,scroll){
@@ -171,24 +174,115 @@ byId("form-state").replaceChildren(new Option("Choose a state",""),...STATES.map
 function openForm(){byId("form-error").textContent="";if(state!=="All")byId("form-state").value=state;dialog.showModal();}
 byId("add-nav").addEventListener("click",openForm);byId("add-bottom").addEventListener("click",openForm);
 byId("close-dialog").addEventListener("click",()=>dialog.close());byId("cancel-dialog").addEventListener("click",()=>dialog.close());
-form.addEventListener("submit",e=>{
+form.addEventListener("submit",async e=>{
   e.preventDefault();
   try{
     if(custom.length>=50)throw new Error("You can save up to 50 local gems. Remove an older entry first.");
     const id="local-"+(globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
     const item=newPlace(Object.fromEntries(new FormData(form)),id);
-    custom=[...custom,item];saved=toggleSaved(saved,id);const ok=writeLocal(storage,CUSTOM_KEY,custom)&&writeLocal(storage,SAVE_KEY,saved);
+    const ok=await persistCollection(toggleSaved(saved,id),[...custom,item]);
+    if(!ok){byId("form-error").textContent="Could not save your gem. Review the message above the collection and try again.";return;}
     form.reset();dialog.close();category="All";savedOnly=false;state=item.state;region=stateRegion(state);updateGeoOptions();byId("search").value="";selected=id;render();selectPlace(id,true,true);
-    if(!ok)setMapStatus("Local storage is unavailable; this gem is available for this session only.");
   }catch(error){byId("form-error").textContent=error.message;}
 });
 updateGeoOptions();initializeMap();render();
 if(location.hash==="#add")openForm();
 
-// The static portfolio draft does not authenticate guests or collect credentials.
-const signInDialog = byId("sign-in-dialog");
-const signInButton = byId("sign-in");
-signInButton.addEventListener("click",()=>signInDialog.showModal());
-byId("close-sign-in").addEventListener("click",()=>signInDialog.close());
-byId("continue-guest").addEventListener("click",()=>signInDialog.close());
-signInDialog.addEventListener("close",()=>signInButton.focus());
+// Account state is scoped to the current server session. Guest data is kept
+// separate and is never copied into an account without an explicit import.
+const signInDialog=byId("sign-in-dialog"),signInButton=byId("sign-in"),authForm=byId("auth-form");
+let signupMode=false;
+function collectionStatus(message,error=false){const el=byId("collection-status");el.textContent=message;el.dataset.error=String(error);}
+function setMutationsDisabled(){
+  const disabled=accountBusy||savingCollection;
+  for(const id of ["add-nav","add-bottom","sign-in"])byId(id).disabled=disabled;
+  for(const el of document.querySelectorAll(".favorite,.custom-remove,#add-form button[type=submit]"))el.disabled=disabled;
+}
+function assignCollection(c){custom=normalizeLocal(c?.custom||[]);saved=Array.isArray(c?.saved)?[...new Set(c.saved.filter(id=>!!get(id)))]:[];collectionVersion=c?.version??0;}
+function useGuest(){account=null;assignCollection(guestCollection);byId("sign-in-label").textContent="Sign in";updateAuthDialog();render(true);}
+function useAccount(data){
+  if(!data?.user||!data?.collection)throw new Error("Invalid account response.");
+  account=data.user;assignCollection(data.collection);byId("sign-in-label").textContent="Account";
+  updateAuthDialog();render(true);
+}
+async function persistCollection(nextSaved,nextCustom){
+  if(accountBusy||savingCollection)return false;
+  if(!account){
+    saved=[...nextSaved];custom=[...nextCustom];guestCollection={saved:[...saved],custom:[...custom]};
+    const savedOk=writeLocal(storage,SAVE_KEY,saved),customOk=writeLocal(storage,CUSTOM_KEY,custom);const ok=savedOk&&customOk;
+    collectionStatus(ok?"Saved to this browser.":"Browser storage is unavailable; your guest collection lasts for this session.",!ok);return true;
+  }
+  savingCollection=true;setMutationsDisabled();collectionStatus("Saving your collection…");
+  try{
+    const value=await accountRequest("collection","PUT",{accountId:account.id,version:collectionVersion,saved:nextSaved,custom:nextCustom});
+    assignCollection(value);collectionStatus("Saved to your account.");return true;
+  }catch(error){
+    if(error.status===409&&error.collection){assignCollection(error.collection);render(true);collectionStatus("Your collection changed in another tab. Latest account data loaded; try the change again.",true);}
+    else if(error.status===401){useGuest();collectionStatus("Your session expired. Sign in and try again; your guest collection is separate.",true);}
+    else if(error.status===409){useGuest();collectionStatus("Your signed-in account changed in another tab. Reload before making account changes.",true);}
+    else collectionStatus("Could not save to your account. No change was made; please try again.",true);
+    return false;
+  }finally{savingCollection=false;setMutationsDisabled();}
+}
+function updateAuthDialog(){
+  const active=accountEnabled&&!account;
+  byId("auth-guest-message").hidden=accountEnabled||!!account;
+  authForm.hidden=!active;
+  byId("account-panel").hidden=!account;
+  byId("continue-guest").hidden=!!account;
+  byId("signin-title").textContent=account?"Your Hidden Gems account":signupMode&&active?"Create your account":"Welcome to Hidden Gems";
+  byId("auth-name-label").hidden=!signupMode||!active;
+  byId("auth-name").disabled=!active||!signupMode||accountBusy;
+  byId("auth-name").required=signupMode&&active;
+  byId("auth-email").disabled=!active||accountBusy;
+  byId("auth-password").disabled=!active||accountBusy;
+  byId("auth-password").autocomplete=signupMode?"new-password":"current-password";
+  byId("auth-password").placeholder=signupMode?"At least 12 characters":"Your password";
+  byId("auth-password").minLength=signupMode?12:1;
+  byId("auth-submit").disabled=!active||accountBusy;
+  byId("auth-submit").textContent=accountBusy?"Please wait…":signupMode?"Create account":"Sign in";
+  byId("auth-form-copy").textContent=signupMode?"Create a private account on this server. Use a password of at least 12 characters. Guest bookmarks stay separate.":"Sign in to access your private saved collection. Guest bookmarks remain separate.";
+  byId("auth-switch").disabled=accountBusy;
+  byId("auth-switch").textContent=signupMode?"Already have an account? Sign in":"New here? Create account";
+  if(account){byId("account-name").textContent=account.name;byId("account-email").textContent=account.email;}
+  byId("sign-out").disabled=accountBusy;
+  byId("close-sign-in").disabled=accountBusy;
+  byId("continue-guest").disabled=accountBusy;
+}
+signInButton.addEventListener("click",()=>{
+  signupMode=false;authForm.reset();byId("auth-error").textContent="";byId("account-error").textContent="";updateAuthDialog();signInDialog.showModal();
+});
+byId("auth-switch").addEventListener("click",()=>{signupMode=!signupMode;byId("auth-error").textContent="";byId("auth-password").value="";updateAuthDialog();});
+authForm.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!accountEnabled||account||accountBusy)return;
+  if(!authForm.reportValidity())return;
+  const values=Object.fromEntries(new FormData(authForm));accountBusy=true;updateAuthDialog();setMutationsDisabled();byId("auth-error").textContent="";
+  try{
+    const data=await accountRequest(signupMode?"signup":"login","POST",values);
+    // Never retain credentials in application state or browser storage.
+    useAccount(data);authForm.reset();byId("auth-password").value="";
+    signInDialog.close();collectionStatus("Signed in. Changes are saved to your private account.");
+  }catch(err){byId("auth-error").textContent=err.message||"Unable to sign in. Please try again.";}
+  finally{accountBusy=false;updateAuthDialog();setMutationsDisabled();}
+});
+byId("sign-out").addEventListener("click",async()=>{
+  if(!account||accountBusy||savingCollection)return;
+  accountBusy=true;updateAuthDialog();setMutationsDisabled();byId("account-error").textContent="";
+  try{await accountRequest("logout","POST",{accountId:account.id});useGuest();signInDialog.close();collectionStatus("Signed out. You're browsing as a guest.");}
+  catch{byId("account-error").textContent="Sign out failed. Please try again.";}
+  finally{accountBusy=false;updateAuthDialog();setMutationsDisabled();}
+});
+function closeAccountDialog(){if(!accountBusy)signInDialog.close();}
+byId("close-sign-in").addEventListener("click",closeAccountDialog);
+byId("continue-guest").addEventListener("click",closeAccountDialog);
+signInDialog.addEventListener("cancel",e=>{if(accountBusy)e.preventDefault();});
+signInDialog.addEventListener("close",()=>{authForm.reset();byId("auth-error").textContent="";signInButton.focus();});
+async function restoreSession(){
+  if(!accountEnabled){accountBusy=false;updateAuthDialog();setMutationsDisabled();return;}
+  setMutationsDisabled();
+  try{const data=await accountRequest("session");if(data.user){useAccount(data);collectionStatus("Signed in. Changes are saved to your private account.");}}
+  catch{collectionStatus("Account service is unavailable. Guest mode is still available.",true);}
+  finally{accountBusy=false;updateAuthDialog();setMutationsDisabled();}
+}
+restoreSession();
