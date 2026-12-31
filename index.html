@@ -33,10 +33,10 @@
 <p id="auth-form-copy" class="fine">Sign in to access your private saved collection. Guest bookmarks remain separate.</p>
 <label id="auth-name-label" hidden>Display name<input id="auth-name" name="name" maxlength="60" autocomplete="nickname" disabled></label>
 <label>Email<input id="auth-email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" disabled></label>
-<label>Password<input id="auth-password" name="password" type="password" required maxlength="128" autocomplete="current-password" placeholder="Your password" disabled></label>
-<p id="auth-error" role="alert" class="account-error"></p>
+<label id="auth-password-label">Password<input id="auth-password" name="password" type="password" required maxlength="128" autocomplete="current-password" placeholder="Your password" disabled></label>
+<p id="auth-error" role="alert" class="account-error"></p><p id="auth-notice" role="status" class="account-notice"></p>
 <button type="submit" id="auth-submit" class="primary" disabled>Sign in</button>
-<button type="button" id="auth-switch" class="text-button">New here? Create account</button>
+<button type="button" id="auth-switch" class="text-button">New here? Create account</button><div class="account-links" id="account-links"><button type="button" id="forgot-password" class="text-button">Forgot password?</button><button type="button" id="resend-verification" class="text-button">Resend verification</button></div>
 </form>
 <div id="account-panel" hidden class="signin-message"><span class="signin-icon" aria-hidden="true">✦</span><strong id="account-name"></strong><p id="account-email" class="fine"></p><p class="fine">Your saved destinations and personal gems belong to this account.</p><p id="account-error" role="alert" class="account-error"></p><button type="button" id="sign-out" class="secondary">Sign out</button></div>
 <button type="button" class="secondary guest-button" id="continue-guest">Continue as guest</button>

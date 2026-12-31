@@ -191,7 +191,7 @@ if(location.hash==="#add")openForm();
 // Account state is scoped to the current server session. Guest data is kept
 // separate and is never copied into an account without an explicit import.
 const signInDialog=byId("sign-in-dialog"),signInButton=byId("sign-in"),authForm=byId("auth-form");
-let signupMode=false;
+let authMode='login';
 function collectionStatus(message,error=false){const el=byId("collection-status");el.textContent=message;el.dataset.error=String(error);}
 function setMutationsDisabled(){
   const disabled=accountBusy||savingCollection;
@@ -225,46 +225,59 @@ async function persistCollection(nextSaved,nextCustom){
   }finally{savingCollection=false;setMutationsDisabled();}
 }
 function updateAuthDialog(){
-  const active=accountEnabled&&!account;
+  const active=accountEnabled&&!account,signup=authMode==="signup",login=authMode==="login",forgot=authMode==="forgot",resend=authMode==="resend",needsPassword=signup||login;
   byId("auth-guest-message").hidden=accountEnabled||!!account;
   authForm.hidden=!active;
   byId("account-panel").hidden=!account;
   byId("continue-guest").hidden=!!account;
-  byId("signin-title").textContent=account?"Your Hidden Gems account":signupMode&&active?"Create your account":"Welcome to Hidden Gems";
-  byId("auth-name-label").hidden=!signupMode||!active;
-  byId("auth-name").disabled=!active||!signupMode||accountBusy;
-  byId("auth-name").required=signupMode&&active;
+  byId("signin-title").textContent=account?"Your Hidden Gems account":!active?"Welcome to Hidden Gems":signup?"Create your account":forgot?"Reset your password":resend?"Verify your email":"Welcome to Hidden Gems";
+  byId("auth-name-label").hidden=!signup||!active;
+  byId("auth-name").disabled=!active||!signup||accountBusy;
+  byId("auth-name").required=signup&&active;
   byId("auth-email").disabled=!active||accountBusy;
-  byId("auth-password").disabled=!active||accountBusy;
-  byId("auth-password").autocomplete=signupMode?"new-password":"current-password";
-  byId("auth-password").placeholder=signupMode?"At least 12 characters":"Your password";
-  byId("auth-password").minLength=signupMode?12:1;
+  byId("auth-password-label").hidden=!needsPassword||!active;
+  byId("auth-password").disabled=!active||!needsPassword||accountBusy;
+  byId("auth-password").required=needsPassword&&active;
+  byId("auth-password").autocomplete=signup?"new-password":"current-password";
+  byId("auth-password").placeholder=signup?"At least 12 characters":"Your password";
+  byId("auth-password").minLength=signup?12:1;
   byId("auth-submit").disabled=!active||accountBusy;
-  byId("auth-submit").textContent=accountBusy?"Please wait…":signupMode?"Create account":"Sign in";
-  byId("auth-form-copy").textContent=signupMode?"Create a private account on this server. Use a password of at least 12 characters. Guest bookmarks stay separate.":"Sign in to access your private saved collection. Guest bookmarks remain separate.";
+  byId("auth-submit").textContent=accountBusy?"Please wait…":signup?"Create account":forgot||resend?"Send email link":"Sign in";
+  byId("auth-form-copy").textContent=signup?"Create a private account, then verify your email before signing in. Use at least 12 characters for your password.":forgot?"Enter your email to request a password recovery link.":resend?"Request a fresh verification link.": "Sign in to access your private saved collection. Guest bookmarks remain separate.";
   byId("auth-switch").disabled=accountBusy;
-  byId("auth-switch").textContent=signupMode?"Already have an account? Sign in":"New here? Create account";
+  byId("auth-switch").textContent=login?"New here? Create account":"Back to sign in";
+  byId("account-links").hidden=!login;
+  byId("forgot-password").disabled=accountBusy;byId("resend-verification").disabled=accountBusy;
   if(account){byId("account-name").textContent=account.name;byId("account-email").textContent=account.email;}
   byId("sign-out").disabled=accountBusy;
   byId("close-sign-in").disabled=accountBusy;
   byId("continue-guest").disabled=accountBusy;
 }
+function changeAuthMode(next){authMode=next;byId("auth-error").textContent="";byId("auth-notice").textContent="";byId("auth-password").value="";updateAuthDialog();}
 signInButton.addEventListener("click",()=>{
-  signupMode=false;authForm.reset();byId("auth-error").textContent="";byId("account-error").textContent="";updateAuthDialog();signInDialog.showModal();
+  authForm.reset();changeAuthMode("login");byId("account-error").textContent="";signInDialog.showModal();
 });
-byId("auth-switch").addEventListener("click",()=>{signupMode=!signupMode;byId("auth-error").textContent="";byId("auth-password").value="";updateAuthDialog();});
+byId("auth-switch").addEventListener("click",()=>changeAuthMode(authMode==="login"?"signup":"login"));
+byId("forgot-password").addEventListener("click",()=>changeAuthMode("forgot"));
+byId("resend-verification").addEventListener("click",()=>changeAuthMode("resend"));
 authForm.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!accountEnabled||account||accountBusy)return;
   if(!authForm.reportValidity())return;
-  const values=Object.fromEntries(new FormData(authForm));accountBusy=true;updateAuthDialog();setMutationsDisabled();byId("auth-error").textContent="";
+  const values=Object.fromEntries(new FormData(authForm)),mode=authMode;
+  accountBusy=true;updateAuthDialog();setMutationsDisabled();byId("auth-error").textContent="";byId("auth-notice").textContent="";
   try{
-    const data=await accountRequest(signupMode?"signup":"login","POST",values);
-    // Never retain credentials in application state or browser storage.
-    useAccount(data);authForm.reset();byId("auth-password").value="";
-    signInDialog.close();collectionStatus("Signed in. Changes are saved to your private account.");
-  }catch(err){byId("auth-error").textContent=err.message||"Unable to sign in. Please try again.";}
-  finally{accountBusy=false;updateAuthDialog();setMutationsDisabled();}
+    const endpoint={signup:"signup",login:"login",forgot:"forgot-password",resend:"resend-verification"}[mode];
+    const data=await accountRequest(endpoint,"POST",values);
+    if(mode==="login"){
+      useAccount(data);authForm.reset();signInDialog.close();
+      collectionStatus("Signed in. Changes are saved to your private account.");
+    }else{
+      // Signup and recovery are completed through email, never an automatic session.
+      authMode="login";byId("auth-notice").textContent=data.message;
+    }
+  }catch(err){byId("auth-error").textContent=err.message||"Unable to complete this request. Please try again.";}
+  finally{byId("auth-password").value="";accountBusy=false;updateAuthDialog();setMutationsDisabled();}
 });
 byId("sign-out").addEventListener("click",async()=>{
   if(!account||accountBusy||savingCollection)return;
@@ -277,7 +290,7 @@ function closeAccountDialog(){if(!accountBusy)signInDialog.close();}
 byId("close-sign-in").addEventListener("click",closeAccountDialog);
 byId("continue-guest").addEventListener("click",closeAccountDialog);
 signInDialog.addEventListener("cancel",e=>{if(accountBusy)e.preventDefault();});
-signInDialog.addEventListener("close",()=>{authForm.reset();byId("auth-error").textContent="";signInButton.focus();});
+signInDialog.addEventListener("close",()=>{authForm.reset();byId("auth-error").textContent="";byId("auth-notice").textContent="";signInButton.focus();});
 async function restoreSession(){
   if(!accountEnabled){accountBusy=false;updateAuthDialog();setMutationsDisabled();return;}
   setMutationsDisabled();
@@ -285,4 +298,4 @@ async function restoreSession(){
   catch{collectionStatus("Account service is unavailable. Guest mode is still available.",true);}
   finally{accountBusy=false;updateAuthDialog();setMutationsDisabled();}
 }
-restoreSession();
+restoreSession().then(()=>{if(location.hash==="#signin"&&!account&&!accountBusy)signInButton.click();});

@@ -1,0 +1,32 @@
+# Paid deployment template only. Review pricing and authorize service creation
+# before applying this Blueprint. Existing GitHub draft is not deployed.
+services:
+  - type: web
+    name: hidden-gems
+    runtime: node
+    plan: starter
+    region: oregon
+    branch: portfolio-refresh
+    autoDeployTrigger: "off"
+    buildCommand: npm test
+    startCommand: npm start
+    healthCheckPath: /healthz
+    disk:
+      name: hidden-gems-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DB_PATH
+        value: /var/data/hidden-gems.sqlite
+      - key: MAIL_MODE
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
