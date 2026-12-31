@@ -1,109 +1,30 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hidden Gems</title>
-    <link rel="stylesheet" href="./assets/css/style.css" />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.5.0/css/bootstrap.min.css"
-    />
-    <script src="https://polyfill.io/v3/polyfill.min.js?features=default"></script>
-  </head>
-
-  <body>
-    <main>
-      <div class="col-12 mb-3 p-3">
-        <nav
-          class="navbar navbar-expand-lg navbar-dark rounded"
-          style="background-color: #182c25"
-        >
-          <a
-            class="navbar-brand"
-            style="color: bisque; font-size: 42px; font-weight: bold"
-            href="./index.html"
-            >Hidden Gems
-          </a>
-          <button
-            class="navbar-toggler"
-            type="button"
-            data-toggle="collapse"
-            data-target="#dark-nav"
-            aria-controls="dark-nav"
-            aria-expanded="false"
-            aria-label="Toggle navigation"
-          >
-            <span class="navbar-toggler-icon"></span>
-          </button>
-          <div class="collapse navbar-collapse" id="dark-nav">
-            <ul class="navbar-nav ml-auto">
-              <li class="nav-item">
-                <a class="nav-link" href="./index.html">Home</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="./ourstory.html">Our Story</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="./meetus.html">Meet Our Team</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="./submit.html"
-                  >Submit Your Own Gems!</a
-                >
-              </li>
-            </ul>
-          </div>
-        </nav>
-
-        <img
-          class="sd-panorama rounded"
-          src="./assets/images/sd_panorama (1).jpeg"
-          alt="photo of sd bay"
-        />
-
-        <div>
-          <div class="grid-container">
-            <div class="column-1">
-              <div id="map"></div>
-            </div>
-
-            <div class="column-1">
-              <div class="details">
-                <a id="place-name"></a>
-                <p id="place-details"></p>
-                <div id="place-reviews">
-                  <div id="welcome-banner">
-                    <h3>Welcome to Hidden Gems!</h3>
-                    <p>
-                      Click the Marker Icon on the Map to see the Hidden Gems
-                    </p>
-                  </div>
-                </div>
-
-                <!-- <div class="welcome">
-                <h3>Welcome to Hidden Gems!</h3>
-                <p>Click the Marker Icon on the Map to see the Hidden Gems</p>
-              </div> -->
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </main>
-    <footer>
-      <i> Copyright </i> &copy; 2022 Hidden Gems | Afshin Mostofi | Eduardo Goto
-      | Linh Klatt | Ryan Fernandez
-    </footer>
-  </body>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.slim.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.1/umd/popper.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.5.0/js/bootstrap.min.js"></script>
-  <script
-    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyC_nM3SRxLVPzzZbbC8voX9ezYJeDpq3vI&callback=initMap&libraries=places&v=weekly"
-    defer
-  ></script>
-  <script src="./assets/js/script.js"></script>
-  <!-- <script src="./assets/js/reviews.js"></script> -->
-</html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Hidden Gems: a curated San Diego travel-discovery guide with interactive maps and personal saved places.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#183b35">
+<title>Hidden Gems · Discover San Diego</title>
+<link rel="icon" type="image/svg+xml" href="assets/art/favicon.svg">
+<link rel="stylesheet" href="assets/vendor/leaflet.css">
+<link rel="stylesheet" href="assets/css/style.css">
+<script defer src="assets/vendor/leaflet.js"></script><script type="module" src="assets/js/app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#explore">Skip to destinations</a>
+<header class="top"><a class="brand" href="#top"><span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 5 33 12 35 25 20 36 5 25 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 10 5 11-5 9-5-9Z" fill="currentColor"/><circle cx="20" cy="20" r="2.6" fill="#183b35"/></svg></span><span>hidden<span class="accent">gems.</span><small>THE LOCAL GUIDE</small></span></a>
+<nav aria-label="Main navigation"><button class="nav current" id="explore-nav">Explore</button><button class="nav" id="saved-nav">Saved <span id="saved-count">0</span></button><button class="primary add-trigger" id="add-nav">＋ Add a gem</button></nav><a class="developer" href="#credits"><span>LK</span><div><strong>Linh Klatt</strong><small>Developer</small></div></a></header>
+<main id="top">
+<section class="hero"><div class="hero-copy"><p class="overline"><span></span> SAN DIEGO EDITION · CALIFORNIA</p><h1>Go where the<br><em>locals go.</em></h1><p>Find a new favorite spot, from coastal escapes to neighborhood bites. Your next little adventure starts here.</p><a href="#explore" class="hero-link">Discover the collection <span>↗</span></a></div><div class="hero-art"><img src="assets/art/hero.svg" alt="Illustrated Southern California coast with layered hills, sun, waves and a compass pin"><div class="postcard"><span>✦</span><div><strong>More than a map.</strong><small>A curated local collection</small></div></div></div></section>
+<section id="explore" class="explore"><div class="section-heading"><div><p class="overline dark">FIND YOUR NEXT FAVORITE</p><h2 id="view-title">Explore the gems<span>.</span></h2><p id="view-sub">A curated sample of San Diego-area places, not live ratings or availability.</p></div><button id="surprise" class="secondary">✦ Surprise me</button></div>
+<div class="controls"><label class="search"><span class="sr-only">Search places or neighborhoods</span><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><input id="search" type="search" placeholder="Find a place or neighborhood…"></label><div class="chips" id="chips" role="group" aria-label="Filter by category"></div><button id="clear" class="text-button">Clear</button></div>
+<div class="split"><aside class="results" aria-label="Matching destinations"><div class="results-header"><p id="count" role="status"></p><span>CURATED COLLECTION</span></div><div id="places" class="place-list"></div></aside>
+<article class="map-card"><div class="map-header"><div><p class="overline dark">MAP THE MOMENT</p><h3>San Diego & coast</h3></div><div class="map-buttons"><button id="street" class="secondary" aria-pressed="false">Street map</button><button id="reset-map" class="secondary" aria-label="Reset map view">◎ Reset</button></div></div>
+<div class="map-wrap"><div id="map" aria-label="Interactive map of approximate place locations"></div><div id="map-fallback" class="map-fallback"><p>Map library unavailable. Select a destination and open its location using the official link.</p></div><div class="map-mode" id="map-mode">Illustrated overview · approximate pins</div></div><p id="map-status" class="map-status" role="status">Illustrated geography, not for navigation. Street map is optional.</p><div id="details" class="details"></div></article></div></section>
+<section class="local"><div><p class="overline dark">MAKE IT YOURS</p><h2>Found somewhere special?</h2><p>Add it to your personal collection. Your notes and bookmarks stay in this browser.</p></div><button class="primary" id="add-bottom">＋ Add a gem</button></section>
+<footer id="credits"><div><a class="footer-brand" href="#top">hidden<span>gems.</span></a><p>Independent portfolio redesign by Linh Klatt · Software Engineering</p><a href="https://github.com/linhklatt/hidden-gems">View source on GitHub ↗</a></div><div class="credit"><strong>Original project credits</strong><p>Hidden Gems began as a 2022 team project with Afshin Mostofi, Eddy Goto, Ryan Fernandez and Linh Klatt. This independent, AI-assisted portfolio revision preserves the original contribution history.</p><a href="https://github.com/eddygoto/Project-1-Travel-Site">Original team repository ↗</a></div></footer>
+</main>
+<dialog id="add-dialog"><form id="add-form"><div class="dialog-heading"><div><p class="overline dark">YOUR COLLECTION</p><h2>Add a hidden gem</h2></div><button type="button" class="close" id="close-dialog" aria-label="Close form">×</button></div><p class="fine">Saved locally to this browser; nothing is submitted publicly.</p><label>Place name<input required maxlength="80" name="name" placeholder="Your favorite spot"></label><div class="form-grid"><label>Neighborhood<input required maxlength="80" name="area" placeholder="e.g. North Park"></label><label>Category<select required name="category" id="form-category"></select></label></div><label>Address or location<input required maxlength="120" name="address" placeholder="Street address or public place"></label><label>Why it's a gem<textarea required maxlength="240" name="description" rows="3" placeholder="What makes this place special?"></textarea></label><details><summary>Optional approximate map location</summary><p class="fine">Add both coordinates to show your gem on the regional map.</p><div class="form-grid"><label>Latitude<input type="number" step="any" name="lat" placeholder="32.73"></label><label>Longitude<input type="number" step="any" name="lng" placeholder="-117.15"></label></div></details><p id="form-error" role="alert"></p><div class="form-actions"><button type="button" class="secondary" id="cancel-dialog">Cancel</button><button type="submit" class="primary">Save to my gems</button></div></form></dialog>
+<noscript>This travel-discovery app needs JavaScript for filters, maps and personal bookmarks.</noscript>
+</body></html>

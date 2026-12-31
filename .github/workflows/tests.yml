@@ -1,0 +1,22 @@
+name: Hidden Gems checks
+on:
+  push:
+    branches: [main, portfolio-refresh]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/places.test.mjs
+      - run: node --check assets/js/app.mjs
+      - run: |
+          test -f index.html
+          test -f assets/vendor/LEAFLET-LICENSE.txt
+          ! grep -REl 'AIza[[:alnum:]_-]{20,}' --include='*.html' --include='*.mjs' .
