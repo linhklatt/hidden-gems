@@ -225,7 +225,7 @@ async function persistCollection(nextSaved,nextCustom){
   }finally{savingCollection=false;setMutationsDisabled();}
 }
 function updateAuthDialog(){
-  const active=accountEnabled&&!account,signup=authMode==="signup",login=authMode==="login",forgot=authMode==="forgot",resend=authMode==="resend",needsPassword=signup||login;
+  const active=accountEnabled&&!account,signup=authMode==="signup",login=authMode==="login",forgot=authMode==="forgot",resend=authMode==="resend",needsPassword=signup||login||resend;
   byId("auth-guest-message").hidden=accountEnabled||!!account;
   authForm.hidden=!active;
   byId("account-panel").hidden=!account;
@@ -243,7 +243,7 @@ function updateAuthDialog(){
   byId("auth-password").minLength=signup?12:1;
   byId("auth-submit").disabled=!active||accountBusy;
   byId("auth-submit").textContent=accountBusy?"Please wait…":signup?"Create account":forgot||resend?"Send email link":"Sign in";
-  byId("auth-form-copy").textContent=signup?"Create a private account, then verify your email before signing in. Use at least 12 characters for your password.":forgot?"Enter your email to request a password recovery link.":resend?"Request a fresh verification link.": "Sign in to access your private saved collection. Guest bookmarks remain separate.";
+  byId("auth-form-copy").textContent=signup?"Create a private account, then verify your email before signing in. Use at least 12 characters for your password.":forgot?"Enter your email to request a password recovery link.":resend?"Enter your email and account password to request a fresh verification link.": "Sign in to access your private saved collection. Guest bookmarks remain separate.";
   byId("auth-switch").disabled=accountBusy;
   byId("auth-switch").textContent=login?"New here? Create account":"Back to sign in";
   byId("account-links").hidden=!login;
