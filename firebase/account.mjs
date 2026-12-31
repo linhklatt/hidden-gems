@@ -1,6 +1,6 @@
 import {auth,db,actionSettings} from './client.mjs';
-import {createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,updateProfile,signOut} from 'firebase/auth';
-import {doc,getDoc,runTransaction} from 'firebase/firestore/lite';
+import {createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,updateProfile,signOut,EmailAuthProvider,reauthenticateWithCredential,deleteUser} from 'firebase/auth';
+import {doc,getDoc,runTransaction,deleteDoc} from 'firebase/firestore/lite';
 import {PLACES,normalizeLocal} from '../assets/js/places.mjs';
 
 export const accountEnabled=true;
@@ -96,6 +96,14 @@ export async function accountRequest(path,method='GET',payload={}){
       case 'logout':{
         if(auth.currentUser&&auth.currentUser.uid!==payload.accountId)throw new ApiError(409,'The signed-in account changed.');
         await signOut(auth);return {};
+      }
+      case 'delete-account':{
+        const u=await verified(payload.accountId);
+        await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,password));
+        if(auth.currentUser?.uid!==u.uid)throw new ApiError(409,'The signed-in account changed.');
+        await deleteDoc(ref(u.uid));
+        try{await deleteUser(u);}catch{throw new ApiError(503,'Your saved collection was deleted, but account removal failed. Please retry account deletion.');}
+        return {};
       }
       case 'collection':{
         if(method!=='PUT')throw new ApiError(400,'Unsupported request.');

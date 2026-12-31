@@ -14,4 +14,4 @@ if(emulator){
   connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});
   connectFirestoreEmulator(db,'127.0.0.1',8080);
 }
-export const actionSettings={url:location.origin+'/index.html#signin',handleCodeInApp:false};
+export const actionSettings={url:new URL('./index.html#signin',location.href).href,handleCodeInApp:false};
