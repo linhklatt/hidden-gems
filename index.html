@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Hidden Gems: a nationwide U.S. travel-discovery guide with interactive maps and personal saved places.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'">
-<meta name="hidden-gems-auth" content="disabled">
+<meta name="hidden-gems-auth" content="enabled">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#183b35">
 <title>Hidden Gems · Explore the United States</title>
@@ -28,7 +28,7 @@
 </main>
 <dialog id="sign-in-dialog" aria-labelledby="signin-title">
 <div class="dialog-heading"><div><p class="overline dark">YOUR ACCOUNT</p><h2 id="signin-title">Welcome to Hidden Gems</h2></div><button type="button" class="close" id="close-sign-in" aria-label="Close sign in">×</button></div>
-<div id="auth-guest-message" class="signin-message"><span class="signin-icon" aria-hidden="true">✦</span><p>Find, save and revisit your favorite destinations.</p><strong>Account testing is being prepared.</strong><p class="fine">You can explore as a guest in this static preview. No credentials are collected, and saved places stay in your browser.</p></div>
+<div id="auth-guest-message" class="signin-message"><span class="signin-icon" aria-hidden="true">✦</span><p>Find, save and revisit your favorite destinations.</p><strong>Account sign-in requires the Hidden Gems server.</strong><p class="fine">You can explore as a guest in this static preview. No credentials are collected, and saved places stay in your browser.</p></div>
 <form id="auth-form" class="account-form" method="post" action="/api/login" hidden novalidate>
 <p id="auth-form-copy" class="fine">Sign in to access your private saved collection. Guest bookmarks remain separate.</p>
 <label id="auth-name-label" hidden>Display name<input id="auth-name" name="name" maxlength="60" autocomplete="nickname" disabled></label>

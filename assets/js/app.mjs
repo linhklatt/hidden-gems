@@ -243,7 +243,7 @@ function updateAuthDialog(){
   byId("auth-password").minLength=signup?12:1;
   byId("auth-submit").disabled=!active||accountBusy;
   byId("auth-submit").textContent=accountBusy?"Please wait…":signup?"Create account":forgot||resend?"Send email link":"Sign in";
-  byId("auth-form-copy").textContent=signup?"Create a private account, then verify your email before signing in. Use at least 12 characters for your password.":forgot?"Enter your email to request a password recovery link.":resend?"Enter your email and account password to request a fresh verification link.": "Sign in to access your private saved collection. Guest bookmarks remain separate.";
+  byId("auth-form-copy").textContent=signup?"Create a private account, then verify your email before signing in. Use at least 12 characters. Only follow account emails that you requested.":forgot?"Enter your email to request a password recovery link.":resend?"Enter your email and account password to request a fresh verification link.": "Sign in to access your private saved collection. Guest bookmarks remain separate.";
   byId("auth-switch").disabled=accountBusy;
   byId("auth-switch").textContent=login?"New here? Create account":"Back to sign in";
   byId("account-links").hidden=!login;
@@ -299,3 +299,13 @@ async function restoreSession(){
   finally{accountBusy=false;updateAuthDialog();setMutationsDisabled();}
 }
 restoreSession().then(()=>{if(location.hash==="#signin"&&!account&&!accountBusy)signInButton.click();});
+
+byId('delete-account-form').addEventListener('submit',async e=>{
+    e.preventDefault();if(!account||accountBusy||savingCollection)return;
+    if(!confirm('Permanently delete your Hidden Gems account and saved collection?'))return;
+    const input=byId('delete-account-password');accountBusy=true;updateAuthDialog();setMutationsDisabled();
+    byId('account-error').textContent='';
+    try{await accountRequest('delete-account','POST',{accountId:account.id,password:input.value});useGuest();signInDialog.close();collectionStatus('Your account and cloud collection were deleted.');}
+    catch(error){byId('account-error').textContent=error.message;}
+    finally{input.value='';accountBusy=false;updateAuthDialog();setMutationsDisabled();}
+  });
