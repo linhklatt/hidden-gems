@@ -184,3 +184,11 @@ form.addEventListener("submit",e=>{
 });
 updateGeoOptions();initializeMap();render();
 if(location.hash==="#add")openForm();
+
+// The static portfolio draft does not authenticate guests or collect credentials.
+const signInDialog = byId("sign-in-dialog");
+const signInButton = byId("sign-in");
+signInButton.addEventListener("click",()=>signInDialog.showModal());
+byId("close-sign-in").addEventListener("click",()=>signInDialog.close());
+byId("continue-guest").addEventListener("click",()=>signInDialog.close());
+signInDialog.addEventListener("close",()=>signInButton.focus());

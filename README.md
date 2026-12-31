@@ -14,7 +14,7 @@ Hidden Gems makes discovering destinations across the United States feel like op
 - Saved places and the ability to create or delete personal gems locally. No submissions are published.
 - Choose a state for each local gem; optional approximate coordinates; entries without coordinates are not placed on the map.
 - Responsive layout, keyboard-operable controls, explicit empty/error states, and custom SVG artwork.
-- No Google Maps credentials, live reviews, server or login required.
+- No Google Maps credentials, live reviews, server or login required. The Sign in entry previews account access; real authentication is not connected, and the guest experience does not collect credentials.
 
 ## Run locally
 
