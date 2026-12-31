@@ -1,0 +1,29 @@
+name: Hidden Gems checks
+on:
+  push:
+    branches: [main, portfolio-refresh]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: node --check assets/js/app.mjs && node --check server/server.mjs
+      - run: |
+          test -f index.html
+          test -f assets/vendor/LEAFLET-LICENSE.txt
+          ! git grep -El 'AIza[[:alnum:]_-]{20,}' -- '*.html' '*.mjs'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm run build:firebase:emulator
+      - run: npm run test:firebase
