@@ -39,7 +39,7 @@ await build({entryPoints:{account:'firebase/account.mjs','account-action':'fireb
 // Preserve the original Node app. Only the generated hosting UI needs a
 // password for requesting another verification email.
 const ui=dir+'/assets/js/app.mjs';
-writeFileSync(ui,readFileSync(ui,'utf8').replace('needsPassword=signup||login;','needsPassword=signup||login||resend;').replace('Request a fresh verification link.','Enter your email and account password to request a fresh verification link.'));
+writeFileSync(ui,readFileSync(ui,'utf8').replace('needsPassword=signup||login;','needsPassword=signup||login||resend;').replace('Request a fresh verification link.','Enter your email and account password to request a fresh verification link.').replace('Create a private account, then verify your email before signing in. Use at least 12 characters for your password.','Create a private account, then verify your email before signing in. Use at least 12 characters. Only follow account emails that you requested.'));
 if(guestOnly){
   // Action handler remains available, but the landing page cannot collect credentials.
   cpSync('assets/js/account.mjs',dir+'/assets/js/account.mjs');
