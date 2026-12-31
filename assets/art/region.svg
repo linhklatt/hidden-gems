@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 880" preserveAspectRatio="none">
-<defs><pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M80 0H0V80" fill="none" stroke="#afc5b7" stroke-width="1" opacity=".42"/></pattern><pattern id="water" width="70" height="45" patternUnits="userSpaceOnUse"><path d="M6 22q13-6 26 0t26 0" stroke="#b4cdca" fill="none" opacity=".75" stroke-width="1.5"/></pattern></defs>
-<rect width="1400" height="880" fill="#dceae6"/><rect width="1400" height="880" fill="url(#water)"/>
-<path d="M210-10Q261 90 401 159T520 252Q562 305 619 340Q641 374 655 405Q669 434 678 466Q687 483 678 504Q668 523 689 534Q708 553 700 574Q678 596 705 613Q718 637 732 662Q767 736 805 774T870 880H1400V-10Z" fill="#f0ead8" stroke="#b4c5ad" stroke-width="3"/>
-<g fill="#d1ddc2" opacity=".92"><path d="M790 40q118 38 154 133l-60 91-130-67-35-65Z"/><path d="M995 235q166-103 405 7v269l-106-23-152-136Z"/><path d="M749 378q63-41 153-11l43 79-46 76-105-22-44-67Z"/><path d="M835 592q77-88 195-31l61 103-87 89-148-45Z"/><path d="M1210-20l190 10v170l-111-12-68-66Z"/><path d="M1199 640q113-40 201 12v143l-120 42-98-61Z"/></g>
-<g fill="none" stroke="#b0c4a4" stroke-width="2.6" opacity=".75"><path d="M1100 30q-119 83-39 170t111 112M1170 20q-132 72-35 198t120 123M997 450q-61 38-35 85t106 101M1025 455q-48 37-15 80t94 99M883 57q-125 39-61 116t69 93M1284 451q-98 61-44 123t152 90"/></g><rect width="1400" height="880" fill="url(#grid)"/>
-<g font-family="system-ui,sans-serif" font-size="24" letter-spacing="4" font-weight="650" fill="#719a99"><text x="205" y="460" transform="rotate(-17 205 460)">PACIFIC OCEAN</text></g>
-<g font-family="system-ui,sans-serif" font-weight="750" font-size="20" fill="#799278" letter-spacing="2"><text x="736" y="355">NORTH COUNTY</text><text x="771" y="520">SAN DIEGO</text><text x="825" y="550">COUNTY</text></g>
-</svg>
